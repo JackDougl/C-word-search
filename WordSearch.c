@@ -1,49 +1,57 @@
 #include <stdio.h>
 
-void wordSearch(char *puzzle, int pRows, int pCols, char *words, int *wordLengths, int allocWordSize, int numWords) {
-    for(int i = 0; i < pRows; i++) {
-        for(int j = 0; j < pCols; j++) {
-            for(int w = 0; w < numWords; w++) {
-                char *currentWord = words+(w * allocWordSize);
-                if(*((puzzle+i*pCols)+j) == *currentWord) {
-                    if (explore(puzzle, pRows, pCols, i, j, currentWord, wordLengths[w]) == 1) {
-                        printf("Found word: %s at [%d, %d]\n", currentWord, i, j);
-                    }
-                }
-            }
-        }
+typedef struct {
+    int x;
+    int y;
+} Coordinates;
 
-    }
+Coordinates exploreDirection(char *puzzle, int pRows, int pCols, int x, int y, short xdir, short ydir, int index, char *word, int wordLen) {
+    if (index == wordLen) return (Coordinates){x-xdir, y-ydir};
+    
+    if (x < 0 || x >= pRows || y < 0 || y >= pCols) return (Coordinates){-1, -1};
+
+    if (*((puzzle + x * pCols) + y) == word[index]) return exploreDirection(puzzle, pRows, pCols, x + xdir, y + ydir, xdir, ydir, index + 1, word, wordLen);
+
+    return (Coordinates){-1, -1};
 }
 
-int explore(char *puzzle, int pRows, int pCols, int x, int y, char *word, int wordLen) {
-    if(*((puzzle+x*pCols)+y) != word[0]) return -1;
+Coordinates explore(char *puzzle, int pRows, int pCols, int x, int y, char *word, int wordLen) {
+    if(*((puzzle+x*pCols)+y) != word[0]) return (Coordinates){-1, -1};
 
-    if (wordLen == 1) return 1;
+    if (wordLen == 1) return (Coordinates){x, y};
 
     for(int i = -1; i <= 1; i++) {
         for(int j = -1; j <= 1; j++) {
             if (i == 0 && j == 0) continue;
             if (x + i >= 0 && x + i < pRows && y + j >= 0 && y + j < pCols) {
                 if(*((puzzle+(x+i)*pCols)+y+j) == word[1]) {
-                    if (exploreDirection(puzzle, pRows, pCols, x+i, y+j, i, j, 1, word, wordLen) == 1) {
-                    return 1; 
+                    Coordinates result = (exploreDirection(puzzle, pRows, pCols, x+i, y+j, i, j, 1, word, wordLen));
+                    if (result.x != -1 && result.y != -1) {
+                    return result; 
                     }
                 }
             }
         }
     }
-    return -1;
+    return (Coordinates){-1, -1};
 }
 
-int exploreDirection(char *puzzle, int pRows, int pCols, int x, int y, short xdir, short ydir, int index, char *word, int wordLen) {
-    if (index == wordLen) return 1;
-    
-    if (x < 0 || x >= pRows || y < 0 || y >= pCols) return -1;
+void wordSearch(char *puzzle, int pRows, int pCols, char *words, int *wordLengths, int allocWordSize, int numWords) {
+    for(int i = 0; i < pRows; i++) {
+        for(int j = 0; j < pCols; j++) {
+            for(int w = 0; w < numWords; w++) {
+                char *currentWord = words+(w * allocWordSize);
+                if(*((puzzle+i*pCols)+j) == *currentWord) {
+                    Coordinates result = explore(puzzle, pRows, pCols, i, j, currentWord, wordLengths[w]);
+                    Coordinates notFound = {-1, -1};
+                    if (!(result.x == notFound.x && result.y == notFound.y)) {
+                        printf("Found word: %s starting at [%d, %d], until [%d, %d]\n", currentWord, i, j, result.x, result.y);
+                    }
+                }
+            }
+        }
 
-    if (*((puzzle + x * pCols) + y) == word[index]) return exploreDirection(puzzle, pRows, pCols, x + xdir, y + ydir, xdir, ydir, index + 1, word, wordLen);
-
-    return -1;
+    }
 }
 
 int main() {
